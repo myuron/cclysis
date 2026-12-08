@@ -1,0 +1,8 @@
+# cargo
+/target
+
+# direnv
+/.direnv
+
+# nix
+result
