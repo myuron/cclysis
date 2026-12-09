@@ -1,8 +1,7 @@
 use std::{
-    env,
-    error::Error,
-    fs,
+    env, fs, io,
     path::{Path, PathBuf},
+    process,
 };
 
 fn main() {
@@ -19,9 +18,17 @@ fn main() {
         .join(encode_project_path(&cwd));
 
     // セッション一覧を取得
-    let sessions = read_dir(&session_dir).expect("failed to read directory");
+    let sessions = match read_dir(&session_dir) {
+        Ok(s) => s,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => {
+            eprintln!("cannot read {}:  {}", session_dir.display(), e);
+            process::exit(1);
+        }
+    };
+
     for session in sessions {
-        if session.is_file() {
+        if session.is_file() && session.extension().is_some_and(|ext| ext == "jsonl") {
             let session_file = session.file_stem().expect("failed to get file name");
             println!("{}", session_file.display());
         }
@@ -35,10 +42,9 @@ fn encode_project_path(path: &Path) -> String {
         .collect()
 }
 
-fn read_dir(path: &Path) -> Result<Vec<PathBuf>, Box<dyn Error>> {
-    let dir = fs::read_dir(path)?;
+fn read_dir(path: &Path) -> io::Result<Vec<PathBuf>> {
     let mut files: Vec<PathBuf> = Vec::new();
-    for item in dir.into_iter() {
+    for item in fs::read_dir(path)? {
         files.push(item?.path());
     }
     Ok(files)
