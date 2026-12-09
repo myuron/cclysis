@@ -1,7 +1,5 @@
 use std::{
-    env, fs, io,
-    path::{Path, PathBuf},
-    process,
+    cmp::Reverse, env, fs, io, path::{Path, PathBuf}, process,
 };
 
 use inquire::{InquireError, Select};
@@ -20,7 +18,7 @@ fn main() {
         .join(encode_project_path(&cwd));
 
     // セッション一覧を取得
-    let sessions = match read_dir(&session_dir) {
+    let mut sessions = match read_dir(&session_dir) {
         Ok(s) => s,
         Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
         Err(e) => {
@@ -28,6 +26,11 @@ fn main() {
             process::exit(1);
         }
     };
+    
+    // 日付が最新のものから昇順ソート
+    sessions.sort_by_cached_key(|p| {
+        Reverse(fs::metadata(p).and_then(|m| m.modified()).ok())
+    });
 
     // セッション名のみになるように変換
     let choices: Vec<String> = sessions
