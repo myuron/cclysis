@@ -4,6 +4,8 @@ use std::{
     process,
 };
 
+use inquire::{InquireError, Select};
+
 fn main() {
     // ホームディレクトリを取得
     let home_dir = env::var("HOME").expect("failed to get env HOME");
@@ -27,11 +29,23 @@ fn main() {
         }
     };
 
-    for session in sessions {
-        if session.is_file() && session.extension().is_some_and(|ext| ext == "jsonl") {
-            let session_file = session.file_stem().expect("failed to get file name");
-            println!("{}", session_file.display());
-        }
+    // セッション名のみになるように変換
+    let choices: Vec<String> = sessions
+        .iter()
+        .filter(|p| p.is_file() && p.extension().is_some_and(|ext| ext == "jsonl"))
+        .filter_map(|p| p.file_stem())
+        .map(|s| s.to_string_lossy().into_owned())
+        .collect();
+
+    // 選択肢を表示
+    let ans: Result<String, InquireError> = Select::new("Select a session", choices.clone())
+        .with_vim_mode(true)
+        .prompt();
+
+    // 選択したセッションを表示
+    match ans {
+        Ok(choice) => println!("{}", choice),
+        Err(_) => println!("There was an error, please try again"),
     }
 }
 
