@@ -22,7 +22,7 @@ fn main() {
         Ok(s) => s,
         Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
         Err(e) => {
-            eprintln!("cannot read {}:  {}", session_dir.display(), e);
+            eprintln!("cannot read {}: {}", session_dir.display(), e);
             process::exit(1);
         }
     };
