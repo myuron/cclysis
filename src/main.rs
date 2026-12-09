@@ -51,7 +51,13 @@ fn main() {
     // 選択したセッションを表示
     match ans {
         Ok(choice) => println!("{}", choice),
-        Err(_) => println!("There was an error, please try again"),
+        Err(InquireError::OperationCanceled | InquireError::OperationInterrupted) => {
+            process::exit(130);
+        }
+        Err(e) => {
+            eprintln!("failed to select a session: {}", e);
+            process::exit(1);
+        }
     }
 }
 
