@@ -79,7 +79,7 @@ fn main() {
 
     // 選択したセッションを表示
     match ans {
-        Ok(choice) => println!("{}", choice),
+        Ok(session) => println!("{}", session.id),
         Err(InquireError::OperationCanceled | InquireError::OperationInterrupted) => {
             process::exit(130);
         }
