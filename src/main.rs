@@ -63,7 +63,7 @@ fn main() {
         })
         .collect();
 
-    // 日付が最新のものから昇順ソート
+    // 更新日時の新しい順に並べる
     sessions.sort_by_cached_key(|s| Reverse(s.modified));
 
     // セッションが無ければ終了
