@@ -37,6 +37,12 @@ fn main() {
         .map(|s| s.to_string_lossy().into_owned())
         .collect();
 
+    // セッションが無ければ終了
+    if choices.is_empty() {
+        eprintln!("no sessions found in {}", session_dir.display());
+        process::exit(1);
+    }
+
     // 選択肢を表示
     let ans: Result<String, InquireError> = Select::new("Select a session", choices.clone())
         .with_vim_mode(true)
