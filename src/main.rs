@@ -44,7 +44,7 @@ fn main() {
     }
 
     // 選択肢を表示
-    let ans: Result<String, InquireError> = Select::new("Select a session", choices.clone())
+    let ans: Result<String, InquireError> = Select::new("Select a session", choices)
         .with_vim_mode(true)
         .prompt();
 
