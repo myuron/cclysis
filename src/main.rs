@@ -1,8 +1,31 @@
+use core::fmt;
 use std::{
-    cmp::Reverse, env, fs, io, path::{Path, PathBuf}, process,
+    cmp::Reverse,
+    env, fs, io,
+    path::{Path, PathBuf},
+    process,
+    time::SystemTime,
 };
 
+use chrono::{DateTime, Local};
 use inquire::{InquireError, Select};
+
+struct Session {
+    id: String,
+    modified: Option<SystemTime>,
+}
+
+impl fmt::Display for Session {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self.modified {
+            Some(t) => {
+                let dt: DateTime<Local> = t.into();
+                write!(f, "{} {}", dt.format("%Y-%m-%d %H:%M"), self.id)
+            }
+            None => write!(f, "{:16} {}", "-", self.id),
+        }
+    }
+}
 
 fn main() {
     // ホームディレクトリを取得
@@ -17,37 +40,40 @@ fn main() {
         .join("projects")
         .join(encode_project_path(&cwd));
 
-    // セッション一覧を取得
-    let mut sessions = match read_dir(&session_dir) {
-        Ok(s) => s,
+    // セッションファイルを取得
+    let paths: Vec<PathBuf> = match read_dir(&session_dir) {
+        Ok(s) => s
+            .into_iter()
+            .filter(|p| p.is_file() && p.extension().is_some_and(|ext| ext == "jsonl"))
+            .collect(),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
         Err(e) => {
             eprintln!("cannot read {}: {}", session_dir.display(), e);
             process::exit(1);
         }
     };
-    
-    // 日付が最新のものから昇順ソート
-    sessions.sort_by_cached_key(|p| {
-        Reverse(fs::metadata(p).and_then(|m| m.modified()).ok())
-    });
 
-    // セッション名のみになるように変換
-    let choices: Vec<String> = sessions
+    // パスをSession(IDと更新日時)に変換
+    let mut sessions: Vec<Session> = paths
         .iter()
-        .filter(|p| p.is_file() && p.extension().is_some_and(|ext| ext == "jsonl"))
-        .filter_map(|p| p.file_stem())
-        .map(|s| s.to_string_lossy().into_owned())
+        .filter_map(|p| {
+            let id = p.file_stem()?.to_string_lossy().into_owned();
+            let modified = fs::metadata(p).and_then(|m| m.modified()).ok();
+            Some(Session { id, modified })
+        })
         .collect();
 
+    // 日付が最新のものから昇順ソート
+    sessions.sort_by_cached_key(|s| Reverse(s.modified));
+
     // セッションが無ければ終了
-    if choices.is_empty() {
+    if sessions.is_empty() {
         eprintln!("no sessions found in {}", session_dir.display());
         process::exit(1);
     }
 
     // 選択肢を表示
-    let ans = Select::new("Select a session", choices)
+    let ans = Select::new("Select a session", sessions)
         .with_vim_mode(true)
         .prompt();
 
